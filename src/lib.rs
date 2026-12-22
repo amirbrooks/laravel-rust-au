@@ -4,7 +4,7 @@
 //!
 //! - ATO 11-digit ABN parsing, validation, and formatting ([`Abn`])
 //! - ASIC 9-digit ACN parsing, validation, and formatting ([`Acn`])
-//! - 6-digit BSB parsing, formatting, and major bank lookup ([`Bsb`])
+//! - 6-digit BSB parsing, formatting, and larger-bank lookup ([`Bsb`])
 //! - Exact integer-cent GST calculations ([`GstBreakdown`]) with zero floating-point drift
 //! - Australian states/territories, primary IANA timezones, and postcode ranges ([`AuState`], [`AuPostcode`])
 //! - Native [`laravel::validation::ValidationRule`] implementations ([`AbnRule`], [`AcnRule`], [`BsbRule`], [`AuPostcodeRule`])

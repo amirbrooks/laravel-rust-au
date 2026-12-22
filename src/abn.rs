@@ -169,8 +169,8 @@ mod tests {
 
     #[test]
     fn validates_known_public_abns() {
-        // Official ATO example ABN
-        let ato = Abn::parse("51 824 753 556").expect("ATO example ABN should be valid");
+        // The Australian Taxation Office's own ABN
+        let ato = Abn::parse("51 824 753 556").expect("the ATO's ABN should be valid");
         assert_eq!(ato.digits(), "51824753556");
         assert_eq!(ato.formatted(), "51 824 753 556");
         assert_eq!(ato.to_string(), "51 824 753 556");

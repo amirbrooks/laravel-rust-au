@@ -2,7 +2,7 @@
 
 Australian business checks for [Laravel for Rust](https://crates.io/crates/laravel-rust) 0.4: ABNs, ACNs, BSBs, GST, states and postcodes.
 
-It checks that a number is well formed. It doesn't look anything up online, so it can't tell you whether an ABN is active or a BSB is still in use.
+It checks that a number is well formed. It doesn't look anything up online, so it can't tell you whether an ABN is active, a BSB is still in use, or a postcode within a state's range has been given to a town.
 
 ## What it covers
 
@@ -10,10 +10,10 @@ It checks that a number is well formed. It doesn't look anything up online, so i
 | --- | --- |
 | ABN | The official 11-digit check, plus `XX XXX XXX XXX` formatting |
 | ACN | The official 9-digit check, plus `XXX XXX XXX` formatting |
-| BSB | A 6-digit check, `XXX-XXX` formatting, and the bank name for the major prefixes |
+| BSB | A 6-digit check, `XXX-XXX` formatting, and the bank name for the larger banks |
 | GST | Whole-cent sums with no floating point. Half a cent rounds away from zero by default, with half-even rounding if you ask for it |
 | States | All eight, with short codes, full names and time zones |
-| Postcodes | The four-digit format and which state a postcode belongs to, including shared border postcodes such as `0872` and `2620` |
+| Postcodes | The four-digit format and which state a postcode belongs to, including the 15 that Australia Post uses in more than one state |
 | Form rules | `AbnRule`, `AcnRule`, `BsbRule`, `AuStateRule` and `AuPostcodeRule`, including one that checks the postcode against the state field |
 
 ## Installation
@@ -103,6 +103,19 @@ assert_eq!(from_inc.ex_gst_cents(), 909);         // $9.09 ex GST
 | --- | --- | --- |
 | `AU_DEFAULT_STATE` | unset | Default Australian state/territory (`NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT`, `NT`) |
 | `AU_GST_RATE_BPS` | `1000` | Statutory GST rate in basis points (`1000` = 10.00%) |
+
+## Where the data comes from
+
+- **Shared postcodes:** Australia Post's own postcode search, checked on 22 December 2026. Norfolk Island counts as NSW, and Christmas Island and the Cocos (Keeling) Islands as WA, the way Australia Post addresses them.
+- **Bank prefixes:** AusPayNet's "Key to abbreviations and BSB numbers", checked on 22 December 2026.
+
+Found a wrong postcode or bank? Open an issue with the number, what you expected, and a link to the Australia Post or AusPayNet page that shows it.
+
+## Supported versions
+
+| laravel-rust-au | Laravel for Rust | Rust |
+| --- | --- | --- |
+| 0.1 | 0.4 | 1.99 or later |
 
 ## Tests
 

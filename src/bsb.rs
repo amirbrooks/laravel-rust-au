@@ -1,4 +1,4 @@
-//! Australian Bank-State-Branch (BSB) validation, formatting, and major bank prefix lookup.
+//! Australian Bank-State-Branch (BSB) validation, formatting, and larger-bank prefix lookup.
 
 use std::fmt;
 use std::str::FromStr;
@@ -81,10 +81,9 @@ impl Bsb {
         format!("{}-{}", &self.digits[0..3], &self.digits[3..6])
     }
 
-    /// Looks up the major Australian financial institution associated with this BSB prefix.
+    /// Looks up the larger Australian bank that this BSB prefix belongs to.
     ///
-    /// Returns `None` for smaller or unmapped institutions; an unknown prefix does not
-    /// make a BSB invalid.
+    /// Returns `None` for smaller banks; an unknown prefix does not make a BSB invalid.
     #[must_use]
     pub fn bank_name(&self) -> Option<&'static str> {
         lookup_bank_by_prefix(&self.digits)
@@ -130,49 +129,73 @@ impl<'de> Deserialize<'de> for Bsb {
     }
 }
 
-/// Looks up a major Australian bank by a 2-digit or 3-digit BSB prefix (or full BSB digits).
+/// BSB prefixes and the bank each one belongs to.
 ///
-/// More specific 3-digit prefixes are checked before 2-digit prefixes.
+/// Covers the larger banks only. Checked against AusPayNet's "Key to abbreviations and BSB
+/// numbers" on 22 December 2026. A two-digit prefix covers every BSB that starts with it.
+const BANK_PREFIXES: [(&str, &str); 41] = [
+    ("01", ANZ),
+    ("03", WESTPAC),
+    ("04", WESTPAC),
+    ("05", NAB),
+    ("06", CBA),
+    ("08", NAB),
+    ("10", "BankSA"),
+    ("11", ST_GEORGE),
+    ("12", "Bank of Queensland"),
+    ("16", CBA),
+    ("17", CBA),
+    ("18", "Macquarie Bank"),
+    ("19", BANK_OF_MELBOURNE),
+    ("20", NAB),
+    ("27", ANZ),
+    ("28", ANZ),
+    ("30", "Bankwest"),
+    ("33", ST_GEORGE),
+    ("34", "HSBC Bank Australia"),
+    ("40", CBA),
+    ("42", CBA),
+    ("48", "Suncorp Bank"),
+    ("52", CBA),
+    ("55", BANK_OF_MELBOURNE),
+    ("60", CBA),
+    ("62", NAB),
+    ("71", ANZ),
+    ("73", WESTPAC),
+    ("74", WESTPAC),
+    ("75", NAB),
+    ("76", CBA),
+    ("78", NAB),
+    ("80", "Cuscal"),
+    ("86", CBA),
+    ("610", "Adelaide Bank"),
+    ("633", "Bendigo Bank"),
+    ("638", HERITAGE),
+    ("650", "Newcastle Permanent"),
+    ("880", HERITAGE),
+    ("923", "ING Bank (Australia)"),
+    ("944", "ME Bank"),
+];
+
+const ANZ: &str = "Australia and New Zealand Banking Group (ANZ)";
+const WESTPAC: &str = "Westpac Banking Corporation";
+const CBA: &str = "Commonwealth Bank of Australia (CBA)";
+const NAB: &str = "National Australia Bank (NAB)";
+const ST_GEORGE: &str = "St.George Bank";
+const BANK_OF_MELBOURNE: &str = "Bank of Melbourne";
+const HERITAGE: &str = "Heritage Bank";
+
+/// Looks up a larger Australian bank by a 2-digit or 3-digit BSB prefix (or full BSB digits).
+///
+/// Returns `None` for smaller banks, so `None` doesn't mean that a BSB is wrong. The BSB says who
+/// issued it, not which brand the customer sees: smaller banks and apps can use another bank's.
 #[must_use]
 pub fn lookup_bank_by_prefix(prefix: &str) -> Option<&'static str> {
     let digits: String = prefix.chars().filter(char::is_ascii_digit).collect();
-
-    if digits.len() >= 3 {
-        let specific = match &digits[0..3] {
-            "105" => Some("BankSA"),
-            "182" => Some("Macquarie Bank"),
-            "193" | "194" | "195" => Some("Bank of Melbourne"),
-            "484" => Some("Suncorp Bank"),
-            "610" => Some("Adelaide Bank"),
-            "633" => Some("Bendigo Bank"),
-            "638" => Some("Heritage Bank"),
-            "650" => Some("Newcastle Permanent"),
-            "802" => Some("Cuscal"),
-            "923" => Some("ING Bank (Australia)"),
-            "944" => Some("ME Bank"),
-            _ => None,
-        };
-        if specific.is_some() {
-            return specific;
-        }
-    }
-
-    if digits.len() >= 2 {
-        return match &digits[0..2] {
-            "01" => Some("Australia and New Zealand Banking Group (ANZ)"),
-            "03" | "73" => Some("Westpac Banking Corporation"),
-            "06" => Some("Commonwealth Bank of Australia (CBA)"),
-            "08" => Some("National Australia Bank (NAB)"),
-            "11" => Some("St.George Bank"),
-            "12" => Some("Bank of Queensland"),
-            "18" => Some("Macquarie Bank"),
-            "30" => Some("Bankwest"),
-            "34" => Some("HSBC Bank Australia"),
-            _ => None,
-        };
-    }
-
-    None
+    BANK_PREFIXES
+        .iter()
+        .find(|(known, _)| digits.starts_with(known))
+        .map(|(_, bank)| *bank)
 }
 
 /// Returns `true` when the input is a syntactically valid 6-digit Australian BSB.
@@ -234,15 +257,39 @@ mod tests {
     }
 
     #[test]
-    fn maps_suncorp_only_for_484_prefix() {
-        assert_eq!(
-            Bsb::parse("484-799").unwrap().bank_name(),
-            Some("Suncorp Bank")
-        );
-        assert_eq!(lookup_bank_by_prefix("484"), Some("Suncorp Bank"));
-        assert_eq!(Bsb::parse("480-000").unwrap().bank_name(), None);
-        assert_eq!(Bsb::parse("482-000").unwrap().bank_name(), None);
-        assert_eq!(lookup_bank_by_prefix("48"), None);
+    fn names_the_bank_for_every_prefix_it_owns() {
+        for (bsb, bank) in [
+            ("480-000", "Suncorp Bank"),
+            ("484-799", "Suncorp Bank"),
+            ("100-000", "BankSA"),
+            ("105-000", "BankSA"),
+            ("186-300", "Macquarie Bank"),
+            ("190-000", "Bank of Melbourne"),
+            ("193-879", "Bank of Melbourne"),
+            ("332-000", "St.George Bank"),
+            ("762-000", "Commonwealth Bank of Australia (CBA)"),
+            ("783-000", "National Australia Bank (NAB)"),
+            ("733-000", "Westpac Banking Corporation"),
+            ("802-985", "Cuscal"),
+            ("805-050", "Cuscal"),
+            ("880-000", "Heritage Bank"),
+        ] {
+            assert_eq!(Bsb::parse(bsb).unwrap().bank_name(), Some(bank), "{bsb}");
+        }
+        // Real prefixes of smaller or foreign banks, which the table leaves out.
+        for bsb in ["020-000", "140-000", "240-000", "630-000", "640-000"] {
+            assert_eq!(Bsb::parse(bsb).unwrap().bank_name(), None, "{bsb}");
+        }
+    }
+
+    #[test]
+    fn no_prefix_hides_another() {
+        for (index, (prefix, _)) in BANK_PREFIXES.iter().enumerate() {
+            assert!(prefix.bytes().all(|byte| byte.is_ascii_digit()));
+            for (other, _) in &BANK_PREFIXES[index + 1..] {
+                assert!(!prefix.starts_with(other) && !other.starts_with(prefix));
+            }
+        }
     }
 
     #[test]

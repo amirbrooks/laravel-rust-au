@@ -47,7 +47,8 @@ const ONLY_TAS: &[AuState] = &[AuState::Tas];
 const ONLY_ACT: &[AuState] = &[AuState::Act];
 const ONLY_NT: &[AuState] = &[AuState::Nt];
 
-// Known Australia Post shared border postcodes (primary state listed first).
+// Postcodes that Australia Post uses in more than one state (primary state listed first).
+// Each pair was checked against the postcode search on auspost.com.au on 22 December 2026.
 const BORDER_NT_SA_WA: &[AuState] = &[AuState::Nt, AuState::Sa, AuState::Wa];
 const BORDER_ACT_NSW: &[AuState] = &[AuState::Act, AuState::Nsw];
 const BORDER_NSW_ACT: &[AuState] = &[AuState::Nsw, AuState::Act];
@@ -127,7 +128,7 @@ impl AuState {
             2540 | 2620 => BORDER_NSW_ACT,
             2611 | 2618 => BORDER_ACT_NSW,
             3644 | 3691 | 3707 => BORDER_VIC_NSW,
-            4375 | 4380 => BORDER_QLD_NSW,
+            4375 | 4377 | 4380 | 4383 | 4385 => BORDER_QLD_NSW,
             4825 => BORDER_QLD_NT,
             // Standard and LVR/PO Box range allocations
             200..=299 | 2600..=2617 | 2900..=2920 => ONLY_ACT,
@@ -332,6 +333,60 @@ pub fn is_valid_postcode(input: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every postcode that Australia Post lists in more than one state, with a locality for each
+    /// second state. Checked on auspost.com.au on 22 December 2026.
+    const SHARED: [(u16, &[AuState]); 15] = [
+        // Alice Springs area NT, Amata SA, Warakurna WA
+        (872, &[AuState::Nt, AuState::Sa, AuState::Wa]),
+        // Mungindi, on both sides of the border
+        (2406, &[AuState::Nsw, AuState::Qld]),
+        // Jervis Bay, addressed as ACT
+        (2540, &[AuState::Nsw, AuState::Act]),
+        // Uriarra NSW
+        (2611, &[AuState::Act, AuState::Nsw]),
+        // Wallaroo NSW
+        (2618, &[AuState::Act, AuState::Nsw]),
+        // Hume ACT
+        (2620, &[AuState::Nsw, AuState::Act]),
+        // Barooga NSW
+        (3644, &[AuState::Vic, AuState::Nsw]),
+        // Lake Hume Village NSW
+        (3691, &[AuState::Vic, AuState::Nsw]),
+        // Bringenbrong NSW
+        (3707, &[AuState::Vic, AuState::Nsw]),
+        // Cottonvale NSW
+        (4375, &[AuState::Qld, AuState::Nsw]),
+        // Maryland NSW
+        (4377, &[AuState::Qld, AuState::Nsw]),
+        // Amosfield NSW
+        (4380, &[AuState::Qld, AuState::Nsw]),
+        // Jennings NSW
+        (4383, &[AuState::Qld, AuState::Nsw]),
+        // Texas and Camp Creek NSW
+        (4385, &[AuState::Qld, AuState::Nsw]),
+        // Alpurrurulam NT
+        (4825, &[AuState::Qld, AuState::Nt]),
+    ];
+
+    #[test]
+    fn shares_exactly_the_postcodes_australia_post_shares() {
+        let ours: Vec<(u16, &[AuState])> = (0..=9999)
+            .map(|number| (number, AuState::states_for_postcode_number(number)))
+            .filter(|(_, states)| states.len() > 1)
+            .collect();
+        assert_eq!(ours, SHARED);
+    }
+
+    #[test]
+    fn keeps_victorian_river_towns_in_one_state() {
+        // Older lists put Paringi in 3500, Murray Downs in 3585 and Mallan in 3586. Australia
+        // Post now lists them in New South Wales as 2738, 2734 and 2734.
+        for (old, new) in [("3500", "2738"), ("3585", "2734"), ("3586", "2734")] {
+            assert_eq!(AuState::states_for_postcode(old), &[AuState::Vic]);
+            assert_eq!(AuState::states_for_postcode(new), &[AuState::Nsw]);
+        }
+    }
 
     #[test]
     fn resolves_states_and_timezones() {

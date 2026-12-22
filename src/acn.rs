@@ -160,8 +160,8 @@ mod tests {
 
     #[test]
     fn validates_known_public_acns() {
-        // Official ASIC example ACN (BHP)
-        let acn = Acn::parse("004 085 616").expect("ASIC example ACN should be valid");
+        // BP Australia, on the Australian Business Register
+        let acn = Acn::parse("004 085 616").expect("BP Australia's ACN should be valid");
         assert_eq!(acn.digits(), "004085616");
         assert_eq!(acn.formatted(), "004 085 616");
         assert_eq!(acn.to_string(), "004 085 616");
