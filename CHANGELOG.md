@@ -2,7 +2,7 @@
 
 ## 0.1.0 - Unreleased
 
-First version, for Laravel for Rust 0.4.
+First version, for Laravel for Rust 0.5.
 
 - ABN and ACN checks and formatting.
 - BSB checks, formatting, and bank names for the larger banks.

@@ -1,6 +1,6 @@
 # laravel-rust-au
 
-Australian business checks for [Laravel for Rust](https://crates.io/crates/laravel-rust) 0.4: ABNs, ACNs, BSBs, GST, states and postcodes.
+Australian business checks for [Laravel for Rust](https://crates.io/crates/laravel-rust) 0.5: ABNs, ACNs, BSBs, GST, states and postcodes.
 
 It checks that a number is well formed. It doesn't look anything up online, so it can't tell you whether an ABN is active, a BSB is still in use, or a postcode within a state's range has been given to a town.
 
@@ -18,7 +18,7 @@ It checks that a number is well formed. It doesn't look anything up online, so i
 
 ## Installation
 
-You need Rust 1.99 or later and Laravel for Rust 0.4.
+You need Rust 1.99 or later and Laravel for Rust 0.5.
 
 ```sh
 cargo add laravel-rust-au
@@ -115,7 +115,7 @@ Found a wrong postcode or bank? Open an issue with the number, what you expected
 
 | laravel-rust-au | Laravel for Rust | Rust |
 | --- | --- | --- |
-| 0.1 | 0.4 | 1.99 or later |
+| 0.1 | 0.5 | 1.99 or later |
 
 ## Tests
 
