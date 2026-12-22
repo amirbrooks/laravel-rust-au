@@ -1,0 +1,19 @@
+[package]
+name = "laravel-rust-au"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Australian business checks for Laravel for Rust: ABN, ACN, BSB, GST, states and postcodes."
+repository = "https://github.com/amirbrooks/laravel-rust-au"
+readme = "README.md"
+keywords = ["laravel", "australia", "abn", "acn", "gst"]
+categories = ["web-programming", "value-formatting", "localization"]
+
+[dependencies]
+laravel-rust = { version = "0.4.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[dev-dependencies]
+serde_json = "1"
