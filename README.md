@@ -4,6 +4,8 @@ Australian business checks for [Laravel for Rust](https://crates.io/crates/larav
 
 It checks that a number is well formed. It doesn't look anything up online, so it can't tell you whether an ABN is active, a BSB is still in use, or a postcode within a state's range has been given to a town.
 
+This is an independent package. It isn't made or endorsed by the Laravel team.
+
 ## What it covers
 
 | Item | What you get |
