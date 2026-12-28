@@ -151,27 +151,19 @@ pub struct AuStateFieldPostcodeRule {
 
 impl ValidationRule for AuStateFieldPostcodeRule {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        let Some(raw) = field.value.and_then(|value| value.as_str()) else {
+        let Some(postcode) = field
+            .value
+            .and_then(|value| value.as_str())
+            .and_then(|raw| AuPostcode::parse(raw).ok())
+        else {
             return Err(field.reject("The :attribute field must be a valid Australian postcode."));
         };
 
-        let Ok(postcode) = AuPostcode::parse(raw) else {
-            return Err(field.reject("The :attribute field must be a valid Australian postcode."));
-        };
-
-        let Some(state_str) = field
+        let Some(expected_state) = field
             .get(&self.state_field)
             .and_then(|value| value.as_str())
+            .and_then(|raw| raw.parse::<AuState>().ok())
         else {
-            return Err(field.reject(
-                Message::new(
-                    "The :attribute field requires a valid Australian state in :state_field.",
-                )
-                .with("state_field", self.state_field.as_str()),
-            ));
-        };
-
-        let Ok(expected_state) = state_str.parse::<AuState>() else {
             return Err(field.reject(
                 Message::new(
                     "The :attribute field requires a valid Australian state in :state_field.",
